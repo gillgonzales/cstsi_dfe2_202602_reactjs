@@ -62,7 +62,7 @@ export default function DashLayout() {
             <img src={appLogo} />
           </Link>
         </div>
-        <div>Bem vindo, {user?.name} !</div>
+        <div className="dark:text-secondary-700">Bem vindo, {user?.name} !</div>
         <div className="dashboard-header-logo dashboard-logout-icon">
           <a href="#" onClick={onLogout} >
             <img src={logoutIcon} />

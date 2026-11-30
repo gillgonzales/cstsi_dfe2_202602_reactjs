@@ -54,7 +54,7 @@ p {
 }
 
 input {
-  @apply mb-3.75 w-full border-2 border-[#e6e6e6] bg-white p-3.75 text-sm outline-none transition-all;
+  @apply mb-3.75 w-full border-2 border-[#e6e6e6] bg-white p-3.75 text-sm outline-none transition-all  dark:text-secondary-700;
 }
 
 input:focus,
@@ -141,7 +141,7 @@ table {
 }
 
 table > thead > tr > th {
-  @apply px-2 py-2 text-left;
+  @apply px-2 py-2 text-left  dark:text-secondary-700;
   background-color: var(--table-bg-color);
 }
 
@@ -384,7 +384,7 @@ table > tbody > tr > td {
 }
 
 .navbar {
-  @apply flex max-h-16 justify-between bg-blue-800 pt-2;
+  @apply flex max-h-16 justify-between bg-blue-800 dark:bg-secondary-700 pt-2;
 }
 
 .navbar-logo {
@@ -517,7 +517,7 @@ table > tbody > tr > td {
 }
 
 .login-page p {
-  @apply mt-[15px] text-center text-base text-[#b3b3b3];
+  @apply mt-[15px] text-center text-base text-[#b3b3b3] dark:text-secondary-700;
 }
 
 .login-page p a {
@@ -561,7 +561,7 @@ table > tbody > tr > td {
   :root,
   body {
     color: rgb(255 255 255 / 87%);
-    background-color: #1a1a1a;
+    background-color: var(--color-secondary-700);
   }
 
   h2 {
