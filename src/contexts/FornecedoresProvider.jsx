@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState } from "react";
-import {axiosClient} from "../../../../topico09/02_axios_cookies_spa/src/utils/axios-client";
+import {axiosClient} from "../utils/axios-client";
 
 const FornecedoresContext = createContext({});
 
