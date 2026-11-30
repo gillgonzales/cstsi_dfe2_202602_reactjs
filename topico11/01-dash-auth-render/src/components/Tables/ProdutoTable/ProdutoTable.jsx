@@ -16,7 +16,7 @@ const ProdutoTable = ({ produtos, edit, remove }) => {
             </thead>
             <tbody>
                 {produtos.map((produto, key) => (
-                    <tr key={`produto${key}`}  className="odd:bg-primary-200">
+                    <tr key={`produto${key}`}  className="odd:bg-primary-200 dark:odd:bg-primary-600 dark:odd:text-secondary-600">
                         <td>{produto.id}</td>
                         <td >{produto.nome}</td>
                         <td className="hidden md:inline-block bg-inherit">{produto.preco}</td>
