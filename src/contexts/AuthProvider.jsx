@@ -1,134 +1,117 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useState, useContext, useEffect, useRef } from "react"
-import { axiosClient, BASE_URL } from "../utils/axios-client";
+import {axiosClient} from "../utils/axios-client";
 
-const VEIRIFY_USER_INTERVAL = import.meta.env.VITE_VEIRIFY_USER_INTERVAL
 
-console.error(VEIRIFY_USER_INTERVAL)
+const VERIFY_USER_INTERVAL = import.meta.env.VITE_VERIFY_USER_INTERVAL
 
 const verifyUser = async () => {
     try {
         const { data } = await axiosClient.get('/user')
-        if (!data) throw new Error("Erro ao recuperar usuário!")
-        console.log({ data })
+        if (!data?.name) throw new Error("Erro ao recuperar usuário!");
         return data;
     } catch (error) {
-        const { response } = error
-        response?.status === 401 && clearAuthStorages()
-        console.error('Error:', error)
-        throw error;
-    }
-}
-
-const verifyLocalStorage = () => {
-    try {
-        const localStoragteUser = JSON.parse(localStorage.getItem('CURRENT_USER'));
-        if (localStoragteUser?.name) return localStoragteUser
-        return false
-    } catch (error) {
-        console.error(error)
-        localStorage.removeItem('CURRENT_USER')
-        return false
+        const { response } = error;
+        clearAuthStorages();
+        console.error('Error:', response.data.message);
+        return null
     }
 }
 
 const clearAuthStorages = () => {
     console.log('clear')
-    console.log('CURRENT_USER')
-    localStorage.removeItem('CURRENT_USER');
+    localStorage.removeItem('CURRENT_USER')
 }
 
-const AuthContext = createContext({})
+const parseUser = () => {
+    try {
+        const user = JSON.parse(localStorage.getItem('CURRENT_USER'));
+        return user;
+    } catch (error) {
+        console.error(error)
+        return null
+    }
+}
+
+
+const AuthContext = createContext({
+    user: {},
+    token: null,
+    setUser: () => { },
+    setToken: () => { }
+})
 
 export const AuthProvider = ({ children }) => {
 
-    const [user, _setUser] = useState(null)
+    const [user, setUser] = useState(parseUser)
+    const [token, _setToken] = useState(localStorage.getItem('ACCESS_TOKEN'))
+    const [isLogged, setIsLogged] = useState(!!token)
+    const intervalLogin = useRef()
+    
 
-    const [isLogged, setIsLogged] = useState(() => {
-        if (verifyLocalStorage())
-            return verifyUser()
-                .then(user => {
-                    setUser(user)
-                    setIsLogged(true)
-                }).catch(error => {
-                    console.error(error)
-                    setIsLogged(false)
-                })
-        return false;
-    })
-
-    const intervalLogin = useRef(null);
-
-    const setUser = (user) => {
-        if(user){
-            const {name, email} = user
-            localStorage.setItem('CURRENT_USER', JSON.stringify({name,email}))
-        }else clearAuthStorages();
-        _setUser(user)
-    }
-
-    const auth = async (credentials) => {
-        try {
-            const csrfUrl = import.meta.env.VITE_API_HOST + `/sanctum/csrf-cookie`
-            console.log({ csrfUrl })
-            await axiosClient.get(csrfUrl)
-            const response = await axiosClient.post("/login", credentials);
-            if (response?.status !== 200) throw new Error(response.data);
-            const { data } = response;
-            console.log({ data });
-            setUser(data.data);
-            setIsLogged(true);
-        } catch (error) {
-            setIsLogged(false)
-            throw error
+    const setToken = (token) => {
+        _setToken(token)
+        if (!token) {
+            localStorage.removeItem('ACCESS_TOKEN', token);
+            localStorage.removeItem('CURRENT_USER');
+            setUser(null);
+            return;
         }
+        localStorage.setItem('ACCESS_TOKEN', token);
     }
 
-    const verifyLogin = async () => {
-        try {
-            const user = await verifyUser()
-            setUser(user)
-            return true;
-        } catch (error) {
-            setUser(null)
-            setIsLogged(false)
-            console.error(error)
-            return false;
-        }
-    }
-
-    const logOut = async () => {
-        await axiosClient.post('logout')
-        setIsLogged(false)
-        clearAuthStorages()
-        setUser(null)
+    const auth = async (payload) => {
+        const response =
+            await axiosClient.post("/tokens/login", payload);
+        const { data } = response;
+        console.log('user', data.data)
+        setToken(data.token);
+        setUser(data.data);
+        setIsLogged(true)
+        localStorage.setItem(
+            'CURRENT_USER',
+            JSON.stringify(data.data)
+        );
     }
 
     useEffect(() => {
+        token && !user && verifyUser()
+            .then(user => setUser(user))
+            .catch((error) => {
+                console.error(error)
+                setToken(null)
+                setIsLogged(false)
+            })
+    }, [token]);
+
+    useEffect(() => {
         console.log(user)
-        if (user) {
-            intervalLogin.current = setInterval(async () => {
-                console.log("Verificando login...");
-                console.log(user)
-                const isLogged = await verifyLogin();
-                setIsLogged(isLogged);
-                !isLogged && clearAuthStorages();
-            }, VEIRIFY_USER_INTERVAL)
-        }
+        if (!user) return
+
+        intervalLogin.current = setInterval(async () => {
+            console.log("Verificando login...");
+            const user = await verifyUser();
+            if (!user) setToken(null)
+            console.log(user)
+            setUser(user)
+        }, VERIFY_USER_INTERVAL)
 
         return () => {
             clearInterval(intervalLogin.current);
         }
     }, [user]);
 
+
     return (
         <AuthContext.Provider value={{
             user,
-            isLogged,
             isAdmin : !!user?.is_admin,
+            isLogged,
+            token,
             auth,
-            logOut,
+            setUser,
+            setToken
         }}>
             {children}
         </AuthContext.Provider>

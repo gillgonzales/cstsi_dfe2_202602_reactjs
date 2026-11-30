@@ -1,30 +1,26 @@
 import axios from "axios";
 
-export const BASE_URL =  import.meta.env.VITE_API_URL
-console.log({BASE_URL});
-
 const axiosClient = axios.create({
-    baseURL: BASE_URL,
+    baseURL: import.meta.env.VITE_API_URL,
 });
-
-axiosClient.defaults.withCredentials = true
-axiosClient.defaults.withXSRFToken = true;
-axiosClient.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
 axiosClient.interceptors.request.use((config) => {
     config.headers.Accept = "application/json";
+    const token = localStorage.getItem("ACCESS_TOKEN");
+    if(token) config.headers.Authorization = `Bearer ${token}`;
     return config;
 });
 
 axiosClient.interceptors.response.use(
     (response) => {return response},
     (error) => {
-        console.error('Axios:', error)
+        console.error(error)
+        const { response } = error;
+        response?.status === 401 
+            && localStorage.removeItem("ACCESS_TOKEN");
+        console.log('Limpando o LocalStorage');
         throw error;
     }
 );
 
-
 export {axiosClient};
-
-
