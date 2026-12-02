@@ -281,7 +281,7 @@ table > tbody > tr > td {
 }
 
 .card-image {
-  @apply flex h-[350px] w-full items-center bg-sky-100;
+  @apply flex-1 min-h-0 overflow-hidden items-center justify-center bg-sky-100 content-center;
 }
 
 .card-image img {
